@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
-import { CustomersModule } from './customers/customers.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { JwtModule } from '@nestjs/jwt';
 import { CacheModule } from '@nestjs/cache-manager';
 import { MailerModule } from '@nestjs-modules/mailer';
-import { ProductsModule } from './products/products.module';
-import * as dotenv from 'dotenv';
-dotenv.config();
+import { AuthModule } from './modules/auth/auth.module';
+import { MailModule } from './modules/mail/mail.module';
+import { UsersModule } from './modules/users/users.module';
+import { CleanupModule } from './modules/cleanup/cleanup.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -29,7 +29,7 @@ dotenv.config();
         password: config.get<string>('DB_PASSWORD'),
         database: config.get<string>('DB_NAME'),
         autoLoadEntities: true,
-        // synchronize: true,
+        synchronize: true,
       }),
     }),
 
@@ -38,21 +38,7 @@ dotenv.config();
       isGlobal: true,
     }),
 
-    // jwt configuration
-    JwtModule.registerAsync({
-      global: true,
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const secret = config.get<string>('JWT_SECRET_KEY');
-        const expiresIn = config.get<string>('JWT_EXPIRE_IN');
-        return {
-          secret,
-          signOptions: { expiresIn },
-        };
-      },
-    }),
-
+    // Mailer Module
     MailerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -70,9 +56,14 @@ dotenv.config();
       }),
     }),
 
-    // import modules
-    CustomersModule,
-    ProductsModule,
+    // Schedule module
+    ScheduleModule.forRoot(),
+
+    // Modules
+    AuthModule,
+    MailModule,
+    UsersModule,
+    CleanupModule,
   ],
 })
 export class AppModule {}
